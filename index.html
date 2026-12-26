@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petualangan Pelajar Pancasila</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{height:100vh;height:100dvh;overflow:hidden;display:grid;place-items:center;background:#0e4f7a;font-family:system-ui,sans-serif}
+#stage{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;container-type:size}
+.page{position:absolute;inset:0;background:#bfe3f5;animation:maju .45s ease-out}
+.page.mundur{animation-name:mundur}
+@keyframes maju{from{opacity:0;transform:translateX(4%) scale(1.02)}}
+@keyframes mundur{from{opacity:0;transform:translateX(-4%) scale(1.02)}}
+.page>img{width:100%;height:100%;display:block;object-fit:fill}
+.page{--u:min(1cqw,1.7778cqh)}
+.hot{position:absolute;border:0;background:transparent no-repeat;cursor:pointer;border-radius:2cqw;transition:transform .2s,filter .2s}
+.hot:hover,.hot:focus-visible{transform:scale(1.08);filter:brightness(1.1) drop-shadow(0 .6cqw .6cqw #0006)}
+.hot:active{transform:scale(.94)}
+.hot:focus-visible{outline:3px solid #fff}
+.denyut{animation:denyut 1.6s ease-in-out infinite}
+@keyframes denyut{50%{transform:scale(1.07)}}
+iframe{position:absolute;border:0;background:#fff}
+.info{position:absolute;inset:25% 15%;display:grid;place-content:center;text-align:center;background:#fff;border-radius:2cqw;padding:3cqw;font-size:2.4cqw;color:#123}
+.home{position:absolute;right:3%;top:4%;padding:1cqw 3cqw;border:0;border-radius:9cqw;background:#c2255c;color:#fff;font:700 2cqw system-ui;cursor:pointer}
+#full{position:fixed;right:8px;bottom:8px;border:0;border-radius:8px;padding:6px 10px;background:#0008;color:#fff;cursor:pointer}
+#putar{display:none;position:fixed;top:12px;color:#fff;text-align:center}
+@media (orientation:portrait){#stage{width:100vh;width:100dvh;height:100vw;transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.page.wipe{animation:wipe .7s ease-in-out}
+@keyframes wipe{from{clip-path:polygon(0 0,0 0,0 0)}to{clip-path:polygon(0 0,220% 0,0 220%)}}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+.ketik{position:absolute;left:37%;top:21.5%;width:49.5%;color:#fff;font:calc(var(--u)*1.55)/1.5 Poppins,system-ui,sans-serif;text-align:center;cursor:pointer}
+.kabur>img{filter:blur(calc(var(--u)*.8));transform:scale(1.04)}
+.kuis{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:70%;height:fit-content;max-height:68%;overflow:auto;background:#fff8e7;border:calc(var(--u)*.5) solid #8a5a2b;border-radius:calc(var(--u)*2);padding:calc(var(--u)*2);text-align:center;color:#4a2a10;font-size:calc(var(--u)*2.2)}
+.kuis button{display:block;width:100%;margin:calc(var(--u)*1) 0 0;padding:calc(var(--u)*1.1);font:600 calc(var(--u)*2) system-ui;border:0;border-radius:calc(var(--u)*1.5);background:#f3d9a4;color:#4a2a10;cursor:pointer}
+.kuis .benar{background:#2b8a3e;color:#fff}.kuis .salah{background:#c92a2a;color:#fff}
+#suara{position:fixed;left:8px;bottom:8px;border:0;border-radius:8px;padding:6px 10px;background:#0008;color:#fff;cursor:pointer;z-index:2}
+video{position:absolute;left:17.8%;top:19%;width:66%;height:66%;background:#000}
+.page video.cover{left:0;top:0;width:100%;height:100%;object-fit:fill;background:none}
+</style>
+</head>
+<body>
+<main id="stage"></main>
+<button id="suara">🔊 Suara</button>
+<button id="full">⛶ Layar penuh</button>
+<script>
+// Soal dibuat dari materi: [pertanyaan, [pilihan], indeks jawaban benar]
+const SOAL = {
+  5: [["Apa dasar negara Indonesia?",["Pancasila","Bendera","Bhinneka"],0],
+      ["Ada berapa sila dalam Pancasila?",["Tiga","Lima","Tujuh"],1],
+      ["Berdoa sebelum belajar adalah contoh sila ke …",["1","3","5"],0]],
+  25:[["Lambang sila ke-2 adalah …",["Bintang","Rantai emas","Padi dan kapas"],1],
+      ["Lambang sila ke-3 adalah …",["Pohon beringin","Kepala banteng","Bintang"],0],
+      ["Memilih ketua kelas lewat diskusi adalah contoh sila ke …",["2","4","5"],1],
+      ["Melaksanakan piket sesuai jadwal mencerminkan sila ke …",["5","1","3"],0],
+      ["Siapa yang berpidato tentang dasar negara pada 1 Juni 1945?",["Soepomo","Moh. Yamin","Ir. Soekarno"],2]]
+};
+const HALO = "Halo, anak-anak hebat!\n\nApakah kalian pernah membantu orang tua di rumah? Pernahkah kalian berbagi dengan teman, berdoa sebelum belajar, atau bekerja sama membersihkan kelas? Tahukah kalian bahwa kebiasaan baik tersebut merupakan contoh penerapan nilai-nilai Pancasila dalam kehidupan sehari-hari? Nah, Pancasila bukan hanya untuk dihafalkan, tetapi juga harus kita pahami dan praktikkan dalam kehidupan sehari-hari. Sudah siap mengenal Pancasila lebih dekat dan menjadi Pelajar Pancasila yang hebat? Yuk, kita mulai petualangan belajar hari ini!";
+// kartu yang muncul satu per satu (acuan 596x335)
+const KARTU = {
+  14: [[17,4,258,66], [17,66,562,58], ...[27,138,248,358,470].map(x => [x,127,100,131])],
+  23: [115,209,303,397].map(x => [x,168,85,100])
+};
+function potong(e,n,x,y,w,h){
+  Object.assign(e.style,{left:x/5.96+"%",top:y/3.35+"%",width:w/5.96+"%",height:h/3.35+"%",
+    backgroundImage:`url(${src(n)})`,backgroundSize:`${59600/w}% ${33500/h}%`,
+    backgroundPosition:`${x/(596-w)*100}% ${y/(335-h)*100}%`});
+}
+function kuis(n,page){
+  const box = el("div","kuis",page); let i = 0, skor = 0;
+  (function tanya(){
+    box.textContent = "";
+    if (i === SOAL[n].length) {
+      el("h2","",box).textContent = `🎉 Skor kamu: ${skor} dari ${i}`;
+      const u = el("button","",box); u.textContent = "Ulangi";
+      u.onclick = () => { i = skor = 0; tanya(); };
+      return;
+    }
+    const [q,opsi,benar] = SOAL[n][i];
+    el("p","",box).textContent = `Soal ${i+1} dari ${SOAL[n].length}`;
+    el("h3","",box).textContent = q;
+    const tombol = opsi.map((o,k) => {
+      const t = el("button","",box); t.textContent = o;
+      t.onclick = () => {
+        klik(); tombol.forEach(x => x.disabled = true);
+        t.className = k === benar ? "benar" : "salah";
+        tombol[benar].className = "benar";
+        if (k === benar) skor++;
+        setTimeout(() => { i++; tanya(); }, 1200);
+      };
+      return t;
+    });
+  })();
+}
+function cover(page){
+  const v = el("video","cover",page);
+  v.poster = "pages/1-awal.jpg"; v.src = "cover.mp4"; v.playsInline = true; v.preload = "auto"; v.muted = bisu;
+  v.onerror = () => v.remove();
+  // selesai intro: animasi judul dan karakter terus berulang tanpa suara, musik latar masuk
+  v.onended = () => {
+    v.dataset.selesai = 1; v.muted = true; v.currentTime = 3; v.play();
+    if (mulai && !bisu) musik.play().catch(() => {});
+  };
+  // tombol MULAI sudah ada di dalam video, cukup area kliknya
+  page.querySelectorAll(".hot").forEach(b => {
+    b.style.backgroundImage = "none"; b.classList.remove("denyut"); page.append(b);
+  });
+  // langsung diputar; jika browser menahan suara, animasi tetap jalan tanpa suara
+  v.muted = bisu;
+  v.play().then(() => { mulai = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); });
+}
+function ekstra(n,page,img){
+  if (n === 3) {
+    img.src = src("3-base");
+    const t = el("p","ketik",page); t.style.whiteSpace = "pre-wrap";
+    let i = 0;
+    const iv = setInterval(() => {
+      t.textContent = HALO.slice(0, i += 1);
+      if (i >= HALO.length || (i > 20 && !page.isConnected)) clearInterval(iv);
+    }, 55);
+    t.onclick = () => i = HALO.length;
+  }
+  if (KARTU[n]) {
+    img.src = src(n+"-base");
+    KARTU[n].forEach((r,k) => {
+      const c = el("button","hot pop",page);
+      potong(c,n,...r); c.style.animationDelay = .4 + k*.45 + "s";
+      c.setAttribute("aria-label","Kartu "+(k+1)); c.onclick = klik;
+    });
+  }
+  if (n === 24) {
+    const v = el("video","",page);
+    v.src = "video.mp4"; v.controls = true; v.playsInline = true; v.autoplay = true; v.muted = bisu;
+  }
+  if (SOAL[n]) {
+    img.src = src(n+"-bg"); page.classList.add("kabur");
+    kuis(n,page);
+  }
+}
+const TOTAL = 27, stage = document.getElementById("stage");
+let now = 0;
+
+// [x, y, lebar, tinggi, tujuan, label] pada ukuran acuan 596x335
+const back = (n, x=34, y=270) => [x,y,89,29,n,"Kembali"];
+const next = (n, x=473, y=270) => [x,y,89,29,n,"Lanjut"];
+const home = (x=357, y=19) => [x,y,105,25,4,"Home"];
+const daftar = [468,19,105,25,7,"Daftar Materi"];
+
+const HOT = {
+  1: [[262,264,96,34,2,"Mulai"]],
+  2: [back(1), next(3)],
+  3: [back(2), next(4)],
+  4: [[87,78,103,84,2,"Petunjuk"],[199,78,103,84,5,"Asesmen Diagnostik"],[310,78,104,84,6,"Kompetensi"],
+      [423,78,103,84,7,"Materi"],[143,172,104,84,24,"Video"],[255,172,104,84,25,"Kuis"],
+      [367,172,103,84,26,"Penutup"],[493,14,82,46,27,"Profil Pengembang"]],
+  6: [home(450,33)],
+  7: [home(457,33), [112,124,170,108,8,"Aku Pelajar Pancasila"], [309,124,163,108,15,"Teladan Perumus Pancasila"]],
+  24: [home(457,33), back(23,34,286), next(25,486,286)],
+  26: [home(), daftar, back(25), next(4)],
+  5: [home(450,33)],
+  25: [home(457,33), back(24,34,286), next(26,486,286)],
+  27: [[515,26,55,55,4,"Tutup"]]
+};
+for (let n = 8; n <= 23; n++) HOT[n] = [home(), daftar, back(n-1), next(n+1)];
+HOT[19] = [home(), daftar, back(18,27,290), next(20,486,290)];
+HOT[20] = [home(), daftar, back(19,28,286), next(21,486,290)];
+// Kembali di halaman awal tiap materi menuju Daftar Materi
+HOT[8][2] = back(7);
+HOT[15][2] = back(7);
+
+const musik = new Audio("musik.m4a"), sapaan = new Audio("sapaan.m4a"), menu = new Audio("menu.m4a");
+musik.loop = true; musik.volume = .5;
+let mulai = false, bisu = false, menuSudah = false;
+function atur(){
+  [sapaan, menu].forEach(s => s.pause());
+  if (!mulai || bisu || now === 24 || now === 1) return musik.pause();
+  const narasi = now === 3 ? sapaan : now === 4 && !menuSudah ? menu : null;
+  if (!narasi) return musik.play().catch(() => {});
+  if (now === 4) menuSudah = true;
+  musik.pause(); narasi.currentTime = 0; narasi.play().catch(() => {});
+  narasi.onended = () => musik.play();
+}
+// browser baru mengizinkan suara setelah sentuhan pertama
+addEventListener("click", e => {
+  if (mulai || e.target.id === "suara") return;
+  mulai = true; atur();
+  const v = stage.querySelector("video.cover");
+  if (v && !bisu) v.dataset.selesai ? musik.play().catch(() => {}) : (v.muted = false);
+}, true);
+document.getElementById("suara").onclick = e => {
+  bisu = mulai ? !bisu : false; mulai = true;
+  e.target.textContent = bisu ? "🔇 Bisu" : "🔊 Suara";
+  stage.querySelectorAll("video").forEach(v => v.muted = bisu || !!v.dataset.selesai);
+  if (now === 1 && !bisu && stage.querySelector("video")?.dataset.selesai) setTimeout(() => musik.play().catch(() => {}));
+  atur();
+};
+let audio;
+function klik(){
+  try {
+    audio ||= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.setValueAtTime(520, audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(880, audio.currentTime + .09);
+    g.gain.setValueAtTime(.12, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .12);
+    o.connect(g).connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + .12);
+  } catch {}
+}
+
+const src = n => `pages/${n}.jpg`;
+function el(tag, cls, parent){
+  const e = document.createElement(tag);
+  e.className = cls; parent.append(e); return e;
+}
+
+function show(n){
+  n = Math.min(TOTAL, Math.max(1, n || 1));
+  if (n === now) return;
+  const page = document.createElement("section");
+  page.className = "page" + (n === 4 ? " wipe" : n < now ? " mundur" : "");
+  now = n;
+  const img = el("img", "", page);
+  img.alt = "Halaman " + n;
+  img.onerror = () => el("p","info",page).textContent = `Gambar ${src(n)} belum ada.`;
+  img.src = src(n);
+
+  for (const [x,y,w,h,to,label] of HOT[n] || []) {
+    const b = el("button", "hot" + (label === "Mulai" || label === "Lanjut" ? " denyut" : ""), page);
+    b.setAttribute("aria-label", label);
+    Object.assign(b.style, {
+      left: x/5.96+"%", top: y/3.35+"%", width: w/5.96+"%", height: h/3.35+"%",
+      // potongan gambar halaman, supaya tombol/kartu ikut membesar
+      backgroundImage: `url(${src(n)})`,
+      backgroundSize: `${59600/w}% ${33500/h}%`,
+      backgroundPosition: `${x/(596-w)*100}% ${y/(335-h)*100}%`
+    });
+    b.onclick = () => { klik(); location.hash = "p" + to; };
+  }
+
+  ekstra(n,page,img);
+  if (n === 1) cover(page);
+  if (n === 4) page.querySelectorAll(".hot").forEach((b,k) => {
+    b.classList.add("pop"); b.style.animationDelay = .4 + k*.12 + "s";
+  });
+  stage.querySelectorAll("video").forEach(v => v.pause());
+  
+  const old = stage.lastElementChild;
+  stage.append(page);
+  setTimeout(() => { while (stage.firstElementChild !== stage.lastElementChild) stage.firstElementChild.remove(); }, old ? 720 : 0);
+  atur();
+  if (n < TOTAL) new Image().src = src(n+1);
+}
+
+const route = () => show(+location.hash.slice(2));
+addEventListener("hashchange", route);
+document.getElementById("full").onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+route();
+</script>
+</body>
+</html>
